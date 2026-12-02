@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Aquaculture Control</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Minimal Header -->
+    <header class="header">
+      <h1>Crayfish Aquaculture Control</h1>
+      <span id="modeBadge" class="badge {{ 'badge-live' if is_live else '' }}">
+        {{ 'IRL LIVE MODE' if is_live else 'SIMULATION (0.0h)' }}
+      </span>
+    </header>
+
+    <!-- Mode-Specific Toolbar -->
+    {% if not is_live %}
+    <div class="toolbar">
+      <div class="tool-group">
+        <button onclick="toggleSim()" id="simBtn" class="btn btn-primary">Start</button>
+        <button onclick="stepSim(1)" class="btn">Step</button>
+        <button onclick="stepSim(10)" class="btn">×10</button>
+      </div>
+      <div class="tool-group">
+        <span class="tool-label">Fault:</span>
+        <button onclick="injectFault('low_do')" class="btn btn-ghost">Low DO</button>
+        <button onclick="injectFault('low_wl')" class="btn btn-ghost">Low WL</button>
+        <button onclick="injectFault('high_wl')" class="btn btn-ghost">High WL</button>
+        <button onclick="injectFault('high_turb')" class="btn btn-ghost">Turbidity</button>
+        <button onclick="injectFault('ph_drift')" class="btn btn-ghost">pH Drift</button>
+      </div>
+    </div>
+    {% else %}
+    <div class="toolbar live-bar">
+      <span class="tool-label">Arduino GIGA R1 Telemetry Endpoint: <code>POST /api/telemetry</code></span>
+      <div class="tool-group">
+        <span id="rl_seen" class="pill">RL Board: Waiting...</span>
+        <span id="ctrl_seen" class="pill">Control Board: Waiting...</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Side-by-Side Tanks -->
+    <section class="grid-2">
+      <!-- RL Tank -->
+      <div class="card card-rl">
+        <div class="card-top">
+          <div>
+            <h2 class="text-emerald">Experimental (RL)</h2>
+            <span id="rl_wl_int" class="sub-pill">WL Poll: 600s</span>
+          </div>
+          <div class="wqi-block">
+            <span id="rl_wqi" class="wqi-num">--</span>
+            <span id="rl_energy" class="energy-num">-- kWh</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric"><span>DO</span><strong id="rl_do">--</strong></div>
+          <div class="metric"><span>Temp</span><strong id="rl_temp">--</strong></div>
+          <div class="metric"><span>pH</span><strong id="rl_ph">--</strong></div>
+          <div class="metric"><span>Turbidity</span><strong id="rl_turb">--</strong></div>
+          <div class="metric"><span>Water Lvl</span><strong id="rl_wl">--</strong></div>
+        </div>
+
+        <div id="rl_acts" class="act-row"></div>
+      </div>
+
+      <!-- Control Tank -->
+      <div class="card">
+        <div class="card-top">
+          <div>
+            <h2>Control (Threshold)</h2>
+            <span id="ctrl_wl_int" class="sub-pill">WL Poll: 600s</span>
+          </div>
+          <div class="wqi-block">
+            <span id="ctrl_wqi" class="wqi-num">--</span>
+            <span id="ctrl_energy" class="energy-num">-- kWh</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric"><span>DO</span><strong id="ctrl_do">--</strong></div>
+          <div class="metric"><span>Temp</span><strong id="ctrl_temp">--</strong></div>
+          <div class="metric"><span>pH</span><strong id="ctrl_ph">--</strong></div>
+          <div class="metric"><span>Turbidity</span><strong id="ctrl_turb">--</strong></div>
+          <div class="metric"><span>Water Lvl</span><strong id="ctrl_wl">--</strong></div>
+        </div>
+
+        <div id="ctrl_acts" class="act-row"></div>
+      </div>
+    </section>
+
+    <!-- Single Clean Chart with View Toggle -->
+    <section class="card">
+      <div class="card-top">
+        <h2 id="chartTitle">Water Quality Index (RL vs. Control)</h2>
+        <div class="tabs">
+          <button id="tabWqi" onclick="setChartView('wqi')" class="tab active">WQI</button>
+          <button id="tabWl" onclick="setChartView('wl')" class="tab">Water Level Filter</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>
